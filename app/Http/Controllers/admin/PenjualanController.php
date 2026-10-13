@@ -8,25 +8,39 @@ use Carbon\Carbon;
 
 class PenjualanController extends Controller
 {
+    // ✅ DITAMBAHKAN: daftar status yang dihitung sebagai transaksi lunas.
+    // "paid" adalah status yang disimpan checkout sekarang (sebelumnya tidak dikenali, jadi semua kartu 0).
+    private array $statusLunas = ['paid', 'success', 'lunas'];
+
+    // ✅ DITAMBAHKAN: query dasar transaksi lunas (termasuk transaksi lama yang status-nya kosong)
+    private function transaksiLunas()
+    {
+        return Transaction::query()->where(function ($q) {
+            $q->whereIn('status', $this->statusLunas)
+              ->orWhereNull('status');
+        });
+    }
+
     public function index()
     {
-        // Perbaikan: Menggunakan whereIn agar sama dengan AdminController
-        $hariIni = Transaction::query()
+        // ✅ DIPERBAIKI: memakai transaksiLunas() agar status "paid" ikut terhitung
+        $hariIni = $this->transaksiLunas()
+        
             ->whereDate('created_at', Carbon::today())
-            ->whereIn('status', ['success', 'lunas'])
             ->sum('total_price');
             
-        $bulanIni = Transaction::query()
+        // ✅ DIPERBAIKI: ditambah filter tahun supaya bulan yang sama di tahun lain tidak ikut terhitung
+        $bulanIni = $this->transaksiLunas()
+            ->whereYear('created_at', Carbon::now()->year)
             ->whereMonth('created_at', Carbon::now()->month)
-            ->whereIn('status', ['success', 'lunas'])
             ->sum('total_price');
         
         $data = [
             'total_pendapatan_hari_ini' => 'Rp ' . number_format($hariIni, 0, ',', '.'),
             'total_pendapatan_bulan_ini' => 'Rp ' . number_format($bulanIni, 0, ',', '.'),
             
-            // Menghitung total kombinasi sukses & lunas
-            'transaksi_sukses' => Transaction::query()->whereIn('status', ['success', 'lunas'])->count(),
+            // ✅ DIPERBAIKI: menghitung status paid + success + lunas
+            'transaksi_sukses' => $this->transaksiLunas()->count(),
             'transaksi_pending' => Transaction::query()->where('status', 'pending')->count()
         ];
 

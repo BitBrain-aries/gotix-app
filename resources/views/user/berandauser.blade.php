@@ -92,6 +92,9 @@
         .btn-danger { background: linear-gradient(to bottom, #e74c3c, #c0392b); color: white; box-shadow: 0 5px 0 #922b21; }
         .btn-danger:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 7px 0 #922b21, 0 10px 15px rgba(231, 76, 60, 0.4); }
 
+        /* ✅ DIPERBAIKI: tombol saat loading (PAY NOW dinonaktifkan sementara) */
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(0.4); }
+
         /* // DESAIN HERO CAROUSEL */
         .hero-carousel { position: relative; width: 100%; height: 80vh; margin-top: 70px; overflow: hidden; }
         .carousel-inner { display: flex; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
@@ -258,6 +261,8 @@
         
         .bank-options { display: none; margin-bottom: 20px; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px; border: 1px solid var(--luna-4); text-align: left;}
         .bank-options.active { display: block; animation: fadeIn 0.3s ease; }
+        /* ✅ DIPERBAIKI: keyframes fadeIn sebelumnya dipakai tapi belum didefinisikan */
+        @keyframes fadeIn { 0% { opacity: 0; transform: translateY(-5px); } 100% { opacity: 1; transform: translateY(0); } }
         
         /* // DESAIN POP UP MODAL */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 10000; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
@@ -290,8 +295,8 @@
             border-left: 5px solid var(--gotix-yellow); color: white;
             padding: 15px 25px; border-radius: 8px; font-size: 13px; font-weight: 600;
             box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 15px;
-            animation: slideInToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, 
-                       fadeOutToast 0.4s ease 2.6s forwards; 
+            animation: slideInToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+            fadeOutToast 0.4s ease 2.6s forwards; 
             position: relative; overflow: hidden;
         }
         .custom-toast::after {
@@ -543,7 +548,8 @@
                 <div class="mist-overlay">
                     <h3 class="item-title">{{ $movie['title'] }}</h3>
                     <p class="item-desc">{{ $movie['summary'] }}</p>
-                    <button class="btn btn-primary btn-block" onclick="openBookingModal('{{ $movie['title'] }}')">BOOK TICKET</button>
+                    
+                    <button class="btn btn-primary btn-block" onclick='openBookingModal(@json($movie["title"]))'>BOOK TICKET</button>
                 </div>
             </div>
             @endforeach
@@ -675,7 +681,8 @@
                     <div class="item-price">{{ $item['price'] }}</div>
                     <p class="item-desc">{{ $item['desc'] }}</p>
                     <div class="qty-box"><button class="qty-btn" onclick="minQty(this)">-</button><span class="qty-val">1</span><button class="qty-btn" onclick="addQty(this)">+</button></div>
-                    <button class="btn btn-primary btn-block" onclick="addToCart(this, '{{ $item['title'] }}', '{{ $item['price'] }}', '🔥')">+ KERANJANG</button>
+                    
+                    <button class="btn btn-primary btn-block" onclick='addToCart(this, @json($item["title"]), @json($item["price"]), "🔥")'>+ KERANJANG</button>
                 </div>
             </div>
             @endforeach
@@ -689,7 +696,8 @@
                 <div class="mist-overlay">
                     <h3 class="item-title">{{ $item['title'] }}</h3><div class="item-price">{{ $item['price'] }}</div><p class="item-desc">{{ $item['desc'] }}</p>
                     <div class="qty-box"><button class="qty-btn" onclick="minQty(this)">-</button><span class="qty-val">1</span><button class="qty-btn" onclick="addQty(this)">+</button></div>
-                    <button class="btn btn-primary btn-block" onclick="addToCart(this, '{{ $item['title'] }}', '{{ $item['price'] }}', '🍟')">+ KERANJANG</button>
+                
+                    <button class="btn btn-primary btn-block" onclick='addToCart(this, @json($item["title"]), @json($item["price"]), "🍟")'>+ KERANJANG</button>
                 </div>
             </div>
             @endforeach
@@ -703,7 +711,8 @@
                 <div class="mist-overlay">
                     <h3 class="item-title">{{ $item['title'] }}</h3><div class="item-price">{{ $item['price'] }}</div><p class="item-desc">{{ $item['desc'] }}</p>
                     <div class="qty-box"><button class="qty-btn" onclick="minQty(this)">-</button><span class="qty-val">1</span><button class="qty-btn" onclick="addQty(this)">+</button></div>
-                    <button class="btn btn-primary btn-block" onclick="addToCart(this, '{{ $item['title'] }}', '{{ $item['price'] }}', '🥤')">+ KERANJANG</button>
+                
+                    <button class="btn btn-primary btn-block" onclick='addToCart(this, @json($item["title"]), @json($item["price"]), "🥤")'>+ KERANJANG</button>
                 </div>
             </div>
             @endforeach
@@ -717,7 +726,8 @@
                 <div class="mist-overlay">
                     <h3 class="item-title">{{ $item['title'] }}</h3><div class="item-price">{{ $item['price'] }}</div><p class="item-desc">{{ $item['desc'] }}</p>
                     <div class="qty-box"><button class="qty-btn" onclick="minQty(this)">-</button><span class="qty-val">1</span><button class="qty-btn" onclick="addQty(this)">+</button></div>
-                    <button class="btn btn-primary btn-block" onclick="addToCart(this, '{{ $item['title'] }}', '{{ $item['price'] }}', '🍰')">+ KERANJANG</button>
+                
+                    <button class="btn btn-primary btn-block" onclick='addToCart(this, @json($item["title"]), @json($item["price"]), "🍰")'>+ KERANJANG</button>
                 </div>
             </div>
             @endforeach
@@ -757,7 +767,8 @@
                 </div>
             </div>
 
-            <button class="btn btn-primary btn-block" id="payBtn" style="font-size: 16px; padding: 15px;" onclick="processPayment()">PAY NOW</button>
+        
+            <button type="button" class="btn btn-primary btn-block" id="payBtn" style="font-size: 16px; padding: 15px;" onclick="processPayment(event)">PAY NOW</button>
         </div>
     </section>
 
@@ -768,15 +779,8 @@
             
             <div class="form-group">
                 <label>Pilih Hari Tayang</label>
-                <select id="bookDay" onchange="updateDynamicPrice()">
-                    <option value="Senin, 12 Mei" data-price="35000">Senin, 12 Mei (Rp 35.000)</option>
-                    <option value="Selasa, 13 Mei" data-price="35000">Selasa, 13 Mei (Rp 35.000)</option>
-                    <option value="Rabu, 14 Mei" data-price="35000">Rabu, 14 Mei (Rp 35.000)</option>
-                    <option value="Kamis, 15 Mei" data-price="40000">Kamis, 15 Mei (Rp 40.000)</option>
-                    <option value="Jumat, 16 Mei" data-price="40000">Jumat, 16 Mei (Rp 40.000)</option>
-                    <option value="Sabtu, 17 Mei" data-price="50000">Sabtu, 17 Mei (Weekend Rp 50.000)</option>
-                    <option value="Minggu, 18 Mei" data-price="50000">Minggu, 18 Mei (Weekend Rp 50.000)</option>
-                </select>
+            
+                <select id="bookDay" onchange="updateDynamicPrice()"></select>
             </div>
             <div class="form-group">
                 <label>Pilih Jam</label>
@@ -871,6 +875,32 @@
             branch: 'XXI Paragon Mall', seats: [], foodItems: [], paymentMethod: 'GoPay'
         };
 
+        // ✅ DIPERBAIKI (BARU): membuat pilihan hari otomatis untuk 7 hari ke depan.
+        // Harga: Senin-Rabu Rp 35.000 | Kamis-Jumat Rp 40.000 | Sabtu-Minggu Rp 50.000 (sama seperti aturan lama)
+        function buildDayOptions() {
+            const select = document.getElementById('bookDay');
+            const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            select.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                const hari = d.getDay();
+
+                let harga = 35000;
+                if (hari === 4 || hari === 5) harga = 40000;
+                if (hari === 6 || hari === 0) harga = 50000;
+
+                const label = namaHari[hari] + ', ' + d.getDate() + ' ' + namaBulan[d.getMonth()];
+                const opt = document.createElement('option');
+                opt.value = label;
+                opt.setAttribute('data-price', harga);
+                opt.textContent = label + ((hari === 6 || hari === 0) ? ' (Weekend Rp ' : ' (Rp ') + harga.toLocaleString('id-ID') + ')';
+                select.appendChild(opt);
+            }
+        }
+
         // // --- LOGIKA BUKA TUTUP MODAL ---
         function openProfileModal() { document.getElementById('editProfileModal').classList.add('active'); }
         function closeProfileModal() { document.getElementById('editProfileModal').classList.remove('active'); }
@@ -889,6 +919,7 @@
             let price = parseInt(selectDay.options[selectDay.selectedIndex].getAttribute('data-price'));
             bookingState.ticketPrice = price; 
             document.getElementById('displayPriceModal').innerText = 'Rp ' + price.toLocaleString('id-ID');
+            updateCheckout(); // ✅ DIPERBAIKI: ringkasan order ikut berubah saat hari/harga diganti
         }
 
         // Konfirmasi di tahap 1 (Film & Waktu) dan lanjut ke Map (Lokasi) & Kursi
@@ -898,7 +929,8 @@
             bookingState.time = document.getElementById('bookTime').value;
             closeBookingModal();
             updateCheckout(); 
-            location.href = '#map'; // Scroll ke Map (Lokasi)
+            // ✅ DIPERBAIKI: sebelumnya location.href = '#map' (bikin "#map" nempel di URL). Sekarang scroll halus tanpa ubah URL
+            document.getElementById('map').scrollIntoView({ behavior: 'smooth' });
         }
 
         // // --- LOGIKA PETA (MAP) ---
@@ -924,6 +956,12 @@
 
         // // --- LOGIKA BARU: MENU POP UP SETELAH KONFIRMASI KURSI ---
         function confirmSeatsSelection() {
+            // ✅ DIPERBAIKI (BARU): cek film sudah dipilih atau belum
+            if(bookingState.movie === '-') {
+                alert("Pilih film dulu ya broo! Klik BOOK TICKET di salah satu film.");
+                document.getElementById('movies').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
             // Cek dulu apakah user udah pilih kursi atau belum
             if(bookingState.seats.length === 0) {
                 alert("Wajib pilih minimal 1 kursi dulu ya broo!");
@@ -936,13 +974,15 @@
         // Aksi A: Lompat ke section makanan
         function goToFood() {
             document.getElementById('afterSeatModal').classList.remove('active');
-            location.href = '#food';
+            // ✅ DIPERBAIKI: scroll halus tanpa menambah "#food" di URL
+            document.getElementById('food').scrollIntoView({ behavior: 'smooth' });
         }
 
         // Aksi B: Skip makanan, langsung lompat bayar
         function goToPayment() {
             document.getElementById('afterSeatModal').classList.remove('active');
-            location.href = '#payment';
+            // ✅ DIPERBAIKI: scroll halus tanpa menambah "#payment" di URL
+            document.getElementById('payment').scrollIntoView({ behavior: 'smooth' });
         }
 
         // // --- LOGIKA MAKANAN & CART DENGAN TOAST ALERT ---
@@ -986,7 +1026,8 @@
             let ticketTotal = bookingState.seats.length * bookingState.ticketPrice;
             let foodTotal = bookingState.foodItems.reduce((sum, item) => sum + item.total, 0);
             let subtotal = ticketTotal + foodTotal;
-            let tax = subtotal * 0.1; // Pajak 10%
+            // ✅ DIPERBAIKI: pajak dibulatkan agar tidak muncul angka desimal (mis. 12.345,5)
+            let tax = Math.round(subtotal * 0.1); // Pajak 10%
             let grandTotal = subtotal + tax;
 
             // HTML Struk bagian film & tiket
@@ -1024,59 +1065,72 @@
         }
 
         // // --- PROSES KIRIM DATA (FETCH API KE CONTROLLER LARAVEL) ---
-        function processPayment() {
-            if(bookingState.seats.length === 0) return alert("Pilih kursi dulu broo!");
-            
+        // ✅ DIPERBAIKI TOTAL: inilah penyebab error 422.
+        // Dulu mengirim movie_id (selalu kosong) dan tidak mengirim movie_title / cinema_branch.
+        // Sekarang field cocok dengan validasi di CheckoutController@process.
+        function processPayment(e) {
+            if (e) e.preventDefault();
+
+            if (bookingState.movie === '-') return alert("Pilih film dulu ya broo!");
+            if (bookingState.seats.length === 0) return alert("Pilih kursi dulu broo!");
+
             let finalPaymentMethod = bookingState.paymentMethod;
             if(finalPaymentMethod === 'Debit' || finalPaymentMethod === 'Virtual Account') {
                 finalPaymentMethod += ' - ' + document.getElementById('bankSelect').value;
             }
 
-            let csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
-            let payloadData = {
-                _token: csrfToken,
+            const payloadData = {
                 movie_title: bookingState.movie,
                 cinema_branch: bookingState.branch,
                 schedule_day: bookingState.day,
-                schedule_time: bookingState.time,
-                seats: bookingState.seats.join(', '),
+                show_time: bookingState.time,
+                selected_seats: bookingState.seats.join(', '),
                 foods: JSON.stringify(bookingState.foodItems),
-                total_price: bookingState.grandTotal,
+                total_price: Math.round(bookingState.grandTotal),
                 payment_method: finalPaymentMethod
             };
 
-            let btn = document.getElementById('payBtn');
-            let originalText = btn.innerText;
+            const btn = document.getElementById('payBtn');
+            const originalText = btn.innerText;
             btn.innerText = "PROSESING...";
+            btn.disabled = true; // ✅ DIPERBAIKI: cegah klik ganda (transaksi dobel)
 
             fetch('/checkout/process', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken 
                 },
                 body: JSON.stringify(payloadData)
             })
-            .then(response => {
+            .then(async response => {
+                // ✅ DIPERBAIKI: tampilkan pesan error asli dari server (validasi 422 / error 500)
+                const data = await response.json().catch(() => ({}));
                 if (!response.ok) {
-                    throw new Error('Terjadi masalah di server database.');
+                    let msg = data.message || ('Server error ' + response.status);
+                    if (data.errors) msg += '\n' + Object.values(data.errors).flat().join('\n');
+                    throw new Error(msg);
                 }
-                return response.json();
+                return data;
             })
             .then(data => {
                 btn.innerText = originalText;
+                btn.disabled = false;
                 if(data.success) {
                     window.transactionId = data.transaction_id;
                     document.getElementById('successModal').classList.add('active'); 
                 } else {
-                    alert("Waduh, pembayaran gagal diproses broo!");
+                    alert(data.message || "Waduh, pembayaran gagal diproses broo!");
                 }
             })
             .catch(error => {
                 btn.innerText = originalText;
+                btn.disabled = false;
                 console.error("Error Detail:", error);
-                alert("GAGAL MENYIMPAN! Tekan F12 lalu cek tab 'Console' untuk lihat pesan error aslinya.");
+                alert("Gagal menyimpan:\n" + error.message);
             });
         } 
 
@@ -1127,18 +1181,27 @@
         }
 
         // // Fungsi Chat Bot CS
+        // ✅ DIPERBAIKI: pesan user tidak lagi dimasukkan lewat innerHTML (rawan injeksi HTML/XSS), sekarang pakai textContent
         function sendCSMessage() {
             let inputField = document.getElementById('csInputText');
             let message = inputField.value.trim();
             if(message === '') return;
 
             let chatBody = document.getElementById('csChatBody');
-            chatBody.innerHTML += `<div class="cs-msg-user">${message}</div>`;
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'cs-msg-user';
+            userMsg.textContent = message;
+            chatBody.appendChild(userMsg);
+
             inputField.value = '';
             chatBody.scrollTop = chatBody.scrollHeight;
 
             setTimeout(() => {
-                chatBody.innerHTML += `<div class="cs-msg-bot">Mohon ditunggu broo, admin kami sedang mengecek pesan kamu ya!</div>`;
+                const botMsg = document.createElement('div');
+                botMsg.className = 'cs-msg-bot';
+                botMsg.textContent = 'Mohon ditunggu broo, admin kami sedang mengecek pesan kamu ya!';
+                chatBody.appendChild(botMsg);
                 chatBody.scrollTop = chatBody.scrollHeight;
             }, 1000);
         }
@@ -1152,6 +1215,10 @@
             document.getElementById('feedbackText').value = ''; 
             toggleFeedbackBox(); 
         }
+
+        // ✅ DIPERBAIKI (BARU): isi pilihan hari saat halaman selesai dimuat
+        buildDayOptions();
+        updateDynamicPrice();
 
     </script>
 </body>

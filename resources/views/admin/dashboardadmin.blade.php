@@ -192,6 +192,18 @@
         .btn-pdf { background-color: var(--gotix-orange); color: white; font-weight: bold; border-radius: 8px; padding: 8px 20px; border: none; transition: 0.3s; }
         .btn-pdf:hover { background-color: #e67e22; color: white; box-shadow: 0 4px 10px rgba(255, 140, 0, 0.3); transform: translateY(-2px); }
 
+        /* ✅ DITAMBAHKAN: tampilan kartu grafik yang lebih menarik */
+        .chart-title-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .chart-title-row h5 { margin: 0; }
+        .chart-sub { font-size: 12px; font-weight: 600; color: var(--gotix-orange); background: rgba(255, 140, 0, 0.12); padding: 5px 12px; border-radius: 20px; }
+        .chart-card { border-top: 3px solid var(--gotix-orange); }
+        .chart-card:hover { box-shadow: 0 12px 30px rgba(255, 140, 0, 0.12); }
+
+        /* ✅ DITAMBAHKAN: tampilan "belum ada data" di dalam kartu grafik */
+        .chart-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #999; }
+        .chart-empty i { font-size: 42px; margin-bottom: 12px; color: rgba(255, 140, 0, 0.45); }
+        .chart-empty p { margin: 0; font-size: 14px; max-width: 240px; }
+
         /* // ==========================================
            // FIX PDF MENCEGAH ELEMEN TERPOTONG (PAGE BREAK)
            // ========================================== */
@@ -319,17 +331,23 @@
 
                 <div class="row">
                     <div class="col-lg-8 mb-4">
-                        <div class="card shadow-sm h-100">
+                        <div class="card chart-card shadow-sm h-100">
                             <div class="card-body">
-                                <h5 class="text-header-main mb-4">Sales Progress</h5>
+                                <!-- ✅ DIPERBAIKI: judul + badge total pendapatan tahun ini (diisi oleh JS) -->
+                                <div class="chart-title-row">
+                                    <h5 class="text-header-main"><i class="fa fa-chart-line text-warning mr-2"></i>Sales Progress</h5>
+                                    <span class="chart-sub" id="salesTotal">Total tahun ini: Rp 0</span>
+                                </div>
                                 <div style="height: 300px;"><canvas id="salesChart"></canvas></div>
                             </div>
                         </div>
                     </div>
                     <div class="col-lg-4 mb-4">
-                        <div class="card shadow-sm h-100">
+                        <div class="card chart-card shadow-sm h-100">
                             <div class="card-body">
-                                <h5 class="text-header-main mb-4">Payments</h5>
+                                <div class="chart-title-row">
+                                    <h5 class="text-header-main"><i class="fa fa-credit-card text-warning mr-2"></i>Payments</h5>
+                                </div>
                                 <div style="height: 300px;"><canvas id="paymentChart"></canvas></div>
                             </div>
                         </div>
@@ -338,17 +356,21 @@
 
                 <div class="row">
                     <div class="col-lg-6 mb-4">
-                        <div class="card shadow-sm h-100">
+                        <div class="card chart-card shadow-sm h-100">
                             <div class="card-body">
-                                <h5 class="text-header-main mb-4"><i class="fa fa-hamburger text-warning"></i> Food Sales Distribution</h5>
+                                <div class="chart-title-row">
+                                    <h5 class="text-header-main"><i class="fa fa-hamburger text-warning mr-2"></i>Food Sales Distribution</h5>
+                                </div>
                                 <div style="height: 300px;"><canvas id="foodChart"></canvas></div>
                             </div>
                         </div>
                     </div>
                     <div class="col-lg-6 mb-4">
-                        <div class="card shadow-sm h-100">
+                        <div class="card chart-card shadow-sm h-100">
                             <div class="card-body">
-                                <h5 class="text-header-main mb-4"><i class="fa fa-map-marker-alt text-danger"></i> Top Cinema Locations</h5>
+                                <div class="chart-title-row">
+                                    <h5 class="text-header-main"><i class="fa fa-map-marker-alt text-danger mr-2"></i>Top Cinema Locations</h5>
+                                </div>
                                 <div style="height: 300px;"><canvas id="locationChart"></canvas></div>
                             </div>
                         </div>
@@ -381,10 +403,11 @@
                                                 <td class="text-muted-custom">{{ $trx->created_at->format('d M Y, H:i') }}</td>
                                                 <td class="font-weight-bold" style="color: var(--gotix-orange);">Rp {{ number_format($trx->total_price, 0, ',', '.') }}</td>
                                                 <td>
-                                                    @if(strtolower($trx->status) == 'success' || strtolower($trx->status) == 'lunas')
+                                                    {{-- ✅ DIPERBAIKI: status "paid" (dipakai checkout sekarang) kini ikut tampil Success. Sebelumnya tampil kuning "Paid". --}}
+                                                    @if(in_array(strtolower($trx->status ?? ''), ['success', 'lunas', 'paid']))
                                                         <span class="badge-status badge-success">Success</span>
                                                     @else
-                                                        <span class="badge-status badge-pending">{{ ucfirst($trx->status) }}</span>
+                                                        <span class="badge-status badge-pending">{{ ucfirst($trx->status ?? 'Pending') }}</span>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -494,11 +517,17 @@
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- ✅ DIPERBAIKI: Chart.js dikunci ke versi 4.4.1 supaya tampilan tidak berubah sendiri saat library update -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <script>
+        // ✅ DITAMBAHKAN: daftar semua grafik, dipakai untuk mengganti warna saat mode terang/gelap
+        const charts = [];
+
         // // UI Scripts
         $(window).on('load', function() { $('#preloader').fadeOut('fast'); });
+        // ✅ DITAMBAHKAN: cadangan jika library dari CDN lambat, preloader tetap hilang setelah 4 detik
+        setTimeout(function() { $('#preloader').fadeOut('fast'); }, 4000);
 
         function toggleTheme() {
             const body = document.body;
@@ -511,6 +540,8 @@
             const isDark = body.classList.contains('dark-mode');
             label.textContent = isDark ? 'ON' : 'OFF';
             localStorage.setItem('theme', isDark ? 'dark' : 'light'); 
+
+            applyThemeToCharts(); // ✅ DITAMBAHKAN: warna teks & garis grafik ikut berganti
         }
 
         if (localStorage.getItem('theme') === 'light') {
@@ -569,29 +600,235 @@
         const foodChartData = @json($chartFood ?? ['labels'=>[], 'data'=>[]]);
         const locationChartData = @json($chartLocation ?? ['labels'=>[], 'data'=>[]]);
 
-        new Chart(document.getElementById('salesChart'), {
-            type: 'line',
-            data: { labels: salesChartData.labels, datasets: [{ label: 'Pendapatan (Rp)', data: salesChartData.data, borderColor: '#ff8c00', backgroundColor: 'rgba(255, 140, 0, 0.1)', borderWidth: 3, tension: 0.4, fill: true }] },
-            options: { maintainAspectRatio: false }
-        });
+        // ✅ DITAMBAHKAN: fungsi bantu untuk format angka dan warna tema
+        function rupiah(v) { return 'Rp ' + Number(v || 0).toLocaleString('id-ID'); }
 
-        new Chart(document.getElementById('paymentChart'), {
-            type: 'doughnut',
-            data: { labels: paymentChartData.labels, datasets: [{ data: paymentChartData.data, backgroundColor: ['#ff8c00', '#ffb347', '#222'], borderWidth: 0 }] },
-            options: { maintainAspectRatio: false }
-        });
+        function rupiahSingkat(v) {
+            v = Number(v || 0);
+            if (v >= 1000000000) return 'Rp ' + (v / 1000000000).toFixed(1).replace('.0', '') + ' M';
+            if (v >= 1000000)    return 'Rp ' + (v / 1000000).toFixed(1).replace('.0', '') + ' jt';
+            if (v >= 1000)       return 'Rp ' + (v / 1000).toFixed(1).replace('.0', '') + ' rb';
+            return 'Rp ' + v;
+        }
 
-        new Chart(document.getElementById('foodChart'), {
-            type: 'bar',
-            data: { labels: foodChartData.labels, datasets: [{ label: 'Terjual (Qty)', data: foodChartData.data, backgroundColor: '#ff8c00', borderRadius: 5 }] },
-            options: { maintainAspectRatio: false, indexAxis: 'y' }
-        });
+        function adaData(arr) { return (arr || []).some(function(v) { return Number(v) > 0; }); }
 
-        new Chart(document.getElementById('locationChart'), {
-            type: 'pie',
-            data: { labels: locationChartData.labels, datasets: [{ data: locationChartData.data, backgroundColor: ['#ff8c00', '#ffb347', '#d35400', '#222'], borderWidth: 0 }] },
-            options: { maintainAspectRatio: false }
-        });
+        function themeColors() {
+            const dark = document.body.classList.contains('dark-mode');
+            return {
+                text: dark ? '#ced4da' : '#555555',
+                grid: dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+            };
+        }
+
+        function applyThemeToCharts() {
+            const c = themeColors();
+            charts.forEach(function(ch) {
+                const o = ch.options;
+                if (o.plugins && o.plugins.legend && o.plugins.legend.labels) o.plugins.legend.labels.color = c.text;
+                if (o.scales) {
+                    Object.values(o.scales).forEach(function(s) {
+                        if (s.ticks) s.ticks.color = c.text;
+                        if (s.grid) s.grid.color = c.grid;
+                    });
+                }
+                ch.update();
+            });
+        }
+
+        // Tampilkan pesan rapi kalau data belum ada (menggantikan grafik kosong)
+        function showEmpty(canvasId, pesan, ikon) {
+            const wrap = document.getElementById(canvasId).parentElement;
+            wrap.innerHTML = '<div class="chart-empty"><i class="fas ' + ikon + '"></i><p>' + pesan + '</p></div>';
+        }
+
+        // Pengaturan umum semua grafik
+        const tooltipStyle = { backgroundColor: 'rgba(0,0,0,0.88)', padding: 12, cornerRadius: 10, titleFont: { size: 13, weight: '700' }, bodyFont: { size: 13 }, displayColors: true };
+        const animasi = { duration: 1200, easing: 'easeOutQuart' };
+        const warnaOranye = ['#ff8c00', '#ffb347', '#e8590c', '#ffd8a8', '#c2410c'];
+
+        // Plugin: tulisan di tengah donat (total transaksi)
+        const centerTextPlugin = {
+            id: 'centerText',
+            afterDraw: function(chart) {
+                const opt = chart.config.options.plugins.centerText;
+                if (!opt) return;
+                const area = chart.chartArea;
+                const x = (area.left + area.right) / 2;
+                const y = (area.top + area.bottom) / 2;
+                const ctx = chart.ctx;
+                const c = themeColors();
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ff8c00';
+                ctx.font = '800 30px "Segoe UI", sans-serif';
+                ctx.fillText(opt.value, x, y - 8);
+                ctx.fillStyle = c.text;
+                ctx.font = '600 12px "Segoe UI", sans-serif';
+                ctx.fillText(opt.label, x, y + 18);
+                ctx.restore();
+            }
+        };
+
+        const tc = themeColors();
+
+        // ✅ DIPERBAIKI: SALES (garis halus + area gradasi + tooltip rupiah + sumbu Y mulai dari 0)
+        const totalSetahun = (salesChartData.data || []).reduce(function(a, b) { return a + Number(b || 0); }, 0);
+        document.getElementById('salesTotal').textContent = 'Total tahun ini: ' + rupiah(totalSetahun);
+
+        if (adaData(salesChartData.data)) {
+            charts.push(new Chart(document.getElementById('salesChart'), {
+                type: 'line',
+                data: {
+                    labels: salesChartData.labels,
+                    datasets: [{
+                        label: 'Pendapatan',
+                        data: salesChartData.data,
+                        borderColor: '#ff8c00',
+                        backgroundColor: function(context) {
+                            const chart = context.chart;
+                            if (!chart.chartArea) return 'rgba(255,140,0,0.2)';
+                            const g = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+                            g.addColorStop(0, 'rgba(255,140,0,0.45)');
+                            g.addColorStop(1, 'rgba(255,140,0,0)');
+                            return g;
+                        },
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: '#ff8c00',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: animasi,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: { label: function(ctx) { return ' Pendapatan: ' + rupiah(ctx.parsed.y); } }
+                        })
+                    },
+                    scales: {
+                        x: { grid: { display: false, color: tc.grid }, ticks: { color: tc.text } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: tc.grid },
+                            ticks: { color: tc.text, maxTicksLimit: 6, callback: function(v) { return rupiahSingkat(v); } }
+                        }
+                    }
+                }
+            }));
+        } else {
+            showEmpty('salesChart', 'Belum ada pendapatan tahun ini. Grafik muncul setelah ada transaksi.', 'fa-chart-line');
+        }
+
+        // ✅ DIPERBAIKI: PAYMENT (donat dengan total di tengah + persentase di tooltip)
+        const totalPayment = (paymentChartData.data || []).reduce(function(a, b) { return a + Number(b || 0); }, 0);
+
+        if (adaData(paymentChartData.data)) {
+            charts.push(new Chart(document.getElementById('paymentChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: paymentChartData.labels,
+                    datasets: [{ data: paymentChartData.data, backgroundColor: ['#ff8c00', '#ffb347', '#e8590c'], borderWidth: 0, hoverOffset: 10 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    animation: animasi,
+                    plugins: {
+                        centerText: { value: String(totalPayment), label: 'Transaksi' },
+                        legend: { position: 'bottom', labels: { color: tc.text, usePointStyle: true, padding: 16 } },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const persen = totalPayment ? Math.round(ctx.parsed / totalPayment * 100) : 0;
+                                    return ' ' + ctx.label + ': ' + ctx.parsed + ' transaksi (' + persen + '%)';
+                                }
+                            }
+                        })
+                    }
+                },
+                plugins: [centerTextPlugin]
+            }));
+        } else {
+            showEmpty('paymentChart', 'Belum ada transaksi pembayaran.', 'fa-credit-card');
+        }
+
+        // ✅ DIPERBAIKI: FOOD (batang horizontal rounded, warna bertingkat)
+        if (adaData(foodChartData.data)) {
+            charts.push(new Chart(document.getElementById('foodChart'), {
+                type: 'bar',
+                data: {
+                    labels: foodChartData.labels,
+                    datasets: [{
+                        label: 'Terjual (Qty)',
+                        data: foodChartData.data,
+                        backgroundColor: warnaOranye,
+                        borderRadius: 10,
+                        borderSkipped: false,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    animation: animasi,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: { label: function(ctx) { return ' Terjual: ' + ctx.parsed.x + ' porsi'; } }
+                        })
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: tc.grid }, ticks: { color: tc.text, precision: 0 } },
+                        y: { grid: { display: false, color: tc.grid }, ticks: { color: tc.text } }
+                    }
+                }
+            }));
+        } else {
+            showEmpty('foodChart', 'Belum ada makanan yang terjual.', 'fa-hamburger');
+        }
+
+        // ✅ DIPERBAIKI: LOCATION (pie dengan persentase di tooltip)
+        const totalLokasi = (locationChartData.data || []).reduce(function(a, b) { return a + Number(b || 0); }, 0);
+
+        if (adaData(locationChartData.data)) {
+            charts.push(new Chart(document.getElementById('locationChart'), {
+                type: 'pie',
+                data: {
+                    labels: locationChartData.labels,
+                    datasets: [{ data: locationChartData.data, backgroundColor: warnaOranye, borderWidth: 0, hoverOffset: 12 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: animasi,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: tc.text, usePointStyle: true, padding: 16 } },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const persen = totalLokasi ? Math.round(ctx.parsed / totalLokasi * 100) : 0;
+                                    return ' ' + ctx.label + ': ' + ctx.parsed + ' transaksi (' + persen + '%)';
+                                }
+                            }
+                        })
+                    }
+                }
+            }));
+        } else {
+            showEmpty('locationChart', 'Belum ada data lokasi bioskop.', 'fa-map-marker-alt');
+        }
     </script>
 </body>
 </html>

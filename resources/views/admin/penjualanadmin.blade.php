@@ -140,6 +140,9 @@
         .search-box input { width: 100%; padding: 10px 15px 10px 40px; border-radius: 8px; border: 1px solid #ddd; background: #fafafa; font-size: 13px; outline: none; transition: 0.3s; }
         .search-box i { position: absolute; left: 15px; top: 12px; color: #888; font-size: 14px; }
         body.dark-mode .search-box input { background: #222; border-color: #333; color: #fff; }
+
+        /* ✅ DITAMBAHKAN: pesan saat hasil pencarian tidak ditemukan */
+        #hasilKosong { display: none; }
     </style>
 </head>
 
@@ -247,19 +250,22 @@
                         <div class="card shadow-sm">
                             <div class="card-body p-4">
                                 
+                                <!-- ✅ DIPERBAIKI: baris pencarian + tombol export diberi data-html2canvas-ignore agar tidak ikut tercetak di PDF -->
                                 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                                     <h5 class="text-header-main m-0"><i class="fa fa-list-alt text-warning"></i> Data Transaksi Masuk</h5>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex gap-2" data-html2canvas-ignore="true">
                                         <div class="search-box">
                                             <i class="fa fa-search"></i>
-                                            <input type="text" placeholder="Cari No. Invoice atau Nama Pelanggan...">
+                                            <!-- ✅ DIPERBAIKI: kolom pencarian diberi id agar berfungsi (sebelumnya hanya tampilan) -->
+                                            <input type="text" id="searchInput" placeholder="Cari No. Invoice atau Nama Pelanggan...">
                                         </div>
-                                        <button class="btn btn-warning font-weight-bold ml-2" style="border-radius:8px;"><i class="fa fa-download"></i> Export PDF</button>
+                                        <!-- ✅ DIPERBAIKI: tombol Export PDF sekarang berfungsi -->
+                                        <button type="button" onclick="exportPDF()" class="btn btn-warning font-weight-bold ml-2" style="border-radius:8px;"><i class="fa fa-download"></i> Export PDF</button>
                                     </div>
                                 </div>
 
                                 <div class="table-container">
-                                    <table class="custom-table">
+                                    <table class="custom-table" id="tabelTransaksi">
                                         <thead>
                                             <tr>
                                                 <th>No. Invoice</th>
@@ -269,29 +275,33 @@
                                                 <th>Metode Pembayaran</th>
                                                 <th>Total Bayar</th>
                                                 <th>Status</th>
-                                                <th>Aksi</th>
+                                                <th data-html2canvas-ignore="true">Aksi</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @forelse($transactions as $trx)
-                                                <tr>
+                                                {{-- ✅ DIPERBAIKI: status "paid" dihitung lunas (sebelumnya tampil kuning "Paid" dan tombol cetak mati) --}}
+                                                @php $lunas = in_array(strtolower($trx->status ?? ''), ['paid', 'success', 'lunas']); @endphp
+                                                <tr class="baris-trx">
                                                     <td><strong style="color: var(--gotix-orange);">#INV-{{ str_pad($trx->id, 5, '0', STR_PAD_LEFT) }}</strong></td>
                                                     <td class="text-muted">{{ \Carbon\Carbon::parse($trx->created_at)->format('d M Y, H:i') }}</td>
                                                     <td>{{ $trx->user->nama_lengkap ?? 'Pelanggan' }}</td>
-                                                    <td>{{ $trx->movie_title ?? 'Tiket Bioskop' }}</td>
+                                                    <!-- ✅ DIPERBAIKI: detail pesanan menampilkan kursi juga -->
+                                                    <td>{{ $trx->movie_title ?? 'Tiket Bioskop' }}@if($trx->seats) <small class="text-muted">({{ $trx->seats }})</small>@endif</td>
                                                     <td>{{ $trx->payment_method ?? 'Transfer' }}</td>
                                                     <td class="font-weight-bold">Rp {{ number_format($trx->total_price, 0, ',', '.') }}</td>
                                                     <td>
-                                                        @if(in_array(strtolower($trx->status), ['success', 'lunas']))
+                                                        @if($lunas)
                                                             <span class="badge-status badge-success">Lunas</span>
                                                         @else
-                                                            <span class="badge-status badge-pending">{{ ucfirst($trx->status) }}</span>
+                                                            <span class="badge-status badge-pending">{{ ucfirst($trx->status ?? 'Pending') }}</span>
                                                         @endif
                                                     </td>
-                                                    <td>
-                                                        <button class="btn btn-sm btn-outline-warning" style="border-radius: 6px;" title="Cetak Struk" {{ !in_array(strtolower($trx->status), ['success', 'lunas']) ? 'disabled' : '' }}>
+                                                    <td data-html2canvas-ignore="true">
+                                                        <!-- ✅ DIPERBAIKI: tombol cetak sekarang membuka struk transaksi di tab baru -->
+                                                        <a href="{{ route('receipt', $trx->id) }}" target="_blank" class="btn btn-sm btn-outline-warning {{ $lunas ? '' : 'disabled' }}" style="border-radius: 6px;" title="Cetak Struk">
                                                             <i class="fa fa-print"></i>
-                                                        </button>
+                                                        </a>
                                                     </td>
                                                 </tr>
                                             @empty
@@ -299,6 +309,10 @@
                                                     <td colspan="8" class="text-center text-muted py-4">Belum ada transaksi masuk.</td>
                                                 </tr>
                                             @endforelse
+                                            <!-- ✅ DITAMBAHKAN: baris pesan jika pencarian tidak menemukan hasil -->
+                                            <tr id="hasilKosong">
+                                                <td colspan="8" class="text-center text-muted py-4">Tidak ada transaksi yang cocok dengan pencarian.</td>
+                                            </tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -334,6 +348,8 @@
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
+    <!-- ✅ DITAMBAHKAN: library untuk Export PDF (dipasang di bawah agar tidak memperlambat tampilan halaman) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <script>
         // // --- FUNGSI MENGHILANGKAN LOADING SCREEN KETIKA HALAMAN SELESAI DIMUAT ---
@@ -364,6 +380,49 @@
             document.body.classList.remove('dark-mode');
             document.getElementById('themePill').classList.remove('active');
             document.getElementById('toggleText').textContent = 'OFF';
+        }
+
+        // ✅ DITAMBAHKAN: PENCARIAN TRANSAKSI (No. Invoice, nama pelanggan, film, metode bayar, dll.)
+        document.getElementById('searchInput').addEventListener('input', function() {
+            const kata = this.value.toLowerCase().trim();
+            const baris = document.querySelectorAll('#tabelTransaksi tbody tr.baris-trx');
+            let ditemukan = 0;
+
+            baris.forEach(function(tr) {
+                const cocok = tr.textContent.toLowerCase().indexOf(kata) > -1;
+                tr.style.display = cocok ? '' : 'none';
+                if (cocok) ditemukan++;
+            });
+
+            // tampilkan pesan "tidak ada hasil" hanya jika ada data tapi tidak ada yang cocok
+            document.getElementById('hasilKosong').style.display = (baris.length > 0 && ditemukan === 0) ? 'table-row' : 'none';
+        });
+
+        // ✅ DITAMBAHKAN: EXPORT PDF (kartu ringkasan + tabel transaksi, tanpa kolom Aksi dan kolom pencarian)
+        function exportPDF() {
+            const element = document.querySelector('.content-body .container-fluid');
+            const isDark = document.body.classList.contains('dark-mode');
+
+            // beri background supaya teks putih tidak hilang saat di-capture
+            const originalBackground = element.style.background;
+            element.style.background = isDark ? '#0a0a0a' : '#f4f7f6';
+
+            const currentScroll = window.scrollY;
+            window.scrollTo(0, 0);
+
+            const opt = {
+                margin:      0.3,
+                filename:    'Laporan_Penjualan_GoTIX.pdf',
+                image:       { type: 'jpeg', quality: 0.98 },
+                pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+                html2canvas: { scale: 2, useCORS: true, scrollY: 0, windowWidth: document.documentElement.offsetWidth },
+                jsPDF:       { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                element.style.background = originalBackground;
+                window.scrollTo(0, currentScroll);
+            });
         }
     </script>
 </body>

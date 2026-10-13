@@ -82,7 +82,7 @@
         /* // ==========================================
            // [TAMBAHAN CSS] FEATURED FILM & OVERLAY RATING
            // ========================================== */
-        .featured-wrapper { display: flex; gap: 30px; margin-bottom: 40px; padding: 20px; align-items: center; }
+        .featured-wrapper { display: flex; flex-wrap: wrap; gap: 30px; margin-bottom: 40px; padding: 20px; align-items: center; }
         
         .poster-container { position: relative; width: 220px; height: 320px; border-radius: 12px; overflow: hidden; box-shadow: 0 15px 30px rgba(0,0,0,0.4); flex-shrink: 0; }
         .poster-container img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
@@ -185,7 +185,8 @@
                             <h3 class="text-header-main m-0"><i class="fa fa-star text-warning"></i> Data Film Terfavorit</h3>
                             <p class="text-muted small m-0 mt-1">Peringkat film berdasarkan penjualan tiket terbanyak.</p>
                         </div>
-                        <button class="btn btn-warning font-weight-bold shadow-sm" style="border-radius:8px;">
+                        <!-- ✅ DIPERBAIKI: tombol Export PDF sekarang berfungsi (sebelumnya hanya tampilan) -->
+                        <button type="button" onclick="downloadPDF()" class="btn btn-warning font-weight-bold shadow-sm" style="border-radius:8px;" data-html2canvas-ignore="true">
                             <i class="fa fa-download"></i> Export PDF
                         </button>
                     </div>
@@ -199,7 +200,8 @@
                                 @if(count($dataFilm) > 0)
                                 <div class="featured-wrapper">
                                     <div class="poster-container">
-                                        <img src="{{ $dataFilm[0]['poster'] }}" alt="{{ $dataFilm[0]['title'] }}">
+                                        <!-- ✅ DIPERBAIKI: jika poster tidak ditemukan, otomatis diganti gambar cadangan (tidak ada ikon rusak) -->
+                                        <img src="{{ $dataFilm[0]['poster'] }}" onerror="this.onerror=null;this.src='{{ asset('images/Jumbo.jpg') }}'" alt="{{ $dataFilm[0]['title'] }}">
                                         
                                         <div class="poster-overlay">
                                             <i class="fa fa-star star-rating"></i>
@@ -228,7 +230,7 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach($dataFilm as $film)
+                                            @forelse($dataFilm as $film)
                                             <tr>
                                                 <td><span class="rank-badge">{{ $film['rank'] }}</span></td>
                                                 <td class="font-weight-bold text-dark">{{ $film['title'] }}</td>
@@ -236,7 +238,15 @@
                                                 <td class="font-weight-bold text-success">{{ $film['revenue'] }}</td>
                                                 <td class="text-muted">{{ $film['admin'] }}</td>
                                             </tr>
-                                            @endforeach
+                                            @empty
+                                            {{-- ✅ DITAMBAHKAN: pesan saat belum ada tiket yang terjual --}}
+                                            <tr>
+                                                <td colspan="5" class="text-center text-muted py-5">
+                                                    <i class="fas fa-film fa-2x mb-3 d-block" style="opacity:0.4;"></i>
+                                                    Belum ada tiket yang terjual.
+                                                </td>
+                                            </tr>
+                                            @endforelse
                                         </tbody>
                                     </table>
                                 </div>
@@ -274,6 +284,8 @@
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
+    <!-- ✅ DITAMBAHKAN: library untuk Export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <script>
         // // --- FUNGSI MENGHILANGKAN LOADING SCREEN ---
@@ -301,6 +313,33 @@
             document.body.classList.remove('dark-mode'); 
             document.getElementById('themePill').classList.remove('active'); 
             document.getElementById('toggleText').textContent = 'OFF'; 
+        }
+
+        // ✅ DITAMBAHKAN: EXPORT PDF (judul halaman + film favorit + tabel peringkat)
+        function downloadPDF() {
+            const element = document.querySelector('.content-body .container-fluid');
+            const isDark = document.body.classList.contains('dark-mode');
+
+            // beri background supaya teks putih tidak hilang saat di-capture
+            const originalBackground = element.style.background;
+            element.style.background = isDark ? '#0a0a0a' : '#f4f7f6';
+
+            const currentScroll = window.scrollY;
+            window.scrollTo(0, 0);
+
+            const opt = {
+                margin:      0.3,
+                filename:    'Laporan_Film_Terfavorit_GoTIX.pdf',
+                image:       { type: 'jpeg', quality: 0.98 },
+                pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+                html2canvas: { scale: 2, useCORS: true, scrollY: 0, windowWidth: document.documentElement.offsetWidth },
+                jsPDF:       { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                element.style.background = originalBackground;
+                window.scrollTo(0, currentScroll);
+            });
         }
     </script>
 </body>

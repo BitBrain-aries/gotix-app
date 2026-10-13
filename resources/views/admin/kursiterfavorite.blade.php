@@ -74,6 +74,29 @@
         .box-tersedia { background-color: #444; }
         .box-terisi { background-color: #e74c3c; }
         .box-favorit { background-color: var(--gotix-orange); box-shadow: 0 0 15px var(--gotix-orange); }
+
+        /* ✅ DITAMBAHKAN: denah kursi (heatmap) supaya legenda di atas punya arti */
+        .seat-map { text-align: center; padding: 10px 0 5px; }
+        .screen-bar { width: 70%; max-width: 520px; height: 38px; margin: 0 auto 30px; background: linear-gradient(to bottom, #fff, #bbb); border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -12px 28px rgba(255,255,255,0.25); color: #000; font-weight: 800; font-size: 12px; line-height: 38px; letter-spacing: 5px; text-transform: uppercase; }
+        .seat-row-map { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .row-label { width: 26px; font-weight: 800; color: #888; font-size: 14px; }
+        .seat-box { width: 46px; height: 46px; border-radius: 10px 10px 14px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; transition: all 0.25s ease; cursor: default; }
+        .seat-box small { font-size: 10px; font-weight: 600; opacity: 0.9; }
+        .seat-box:hover { transform: translateY(-4px) scale(1.08); }
+        .seat-box.tersedia { background: #dfe6e9; color: #636e72; }
+        body.dark-mode .seat-box.tersedia { background: #444; color: #bbb; }
+        .seat-box.terisi { background: #e74c3c; color: #fff; }
+        .seat-box.favorit { background: var(--gotix-orange); color: #fff; box-shadow: 0 0 18px var(--gotix-orange); }
+        .seat-gap { width: 28px; }
+
+        /* ✅ DITAMBAHKAN: tampilan kartu grafik dan pesan data kosong */
+        .chart-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #999; }
+        .chart-empty i { font-size: 38px; margin-bottom: 10px; color: rgba(255, 140, 0, 0.45); }
+        .chart-empty p { margin: 0; font-size: 13px; max-width: 220px; }
+
+        /* ✅ DITAMBAHKAN: tombol Export PDF (sama seperti halaman Film dan Makanan) */
+        .btn-pdf { background-color: var(--gotix-orange); color: white; font-weight: bold; border-radius: 8px; padding: 8px 20px; border: none; transition: 0.3s; }
+        .btn-pdf:hover { background-color: #e67e22; color: white; box-shadow: 0 4px 10px rgba(255, 140, 0, 0.3); transform: translateY(-2px); }
     </style>
 </head>
 
@@ -129,10 +152,16 @@
         <div class="content-body">
             <div class="container-fluid">
                 
-                <div class="row mb-4">
+                <!-- ✅ DIPERBAIKI: ditambah tombol Export PDF di pojok kanan atas -->
+                <div class="row mb-4 align-items-center">
                     <div class="col">
                         <h3 class="text-header-main"><i class="fa fa-couch text-warning"></i> Data Kursi Terfavorit</h3>
-                        <p class="text-muted small">Analisis pemilihan kursi, jadwal hari, gender, dan bioskop terfavorit pengunjung.</p>
+                        <p class="text-muted small mb-0">Analisis pemilihan kursi, jadwal hari, gender, dan bioskop terfavorit pengunjung.</p>
+                    </div>
+                    <div class="col-auto" data-html2canvas-ignore="true">
+                        <button type="button" onclick="downloadPDF()" class="btn-pdf shadow-sm">
+                            <i class="fa-solid fa-download"></i> Export PDF
+                        </button>
                     </div>
                 </div>
 
@@ -144,17 +173,36 @@
                                 <div class="legend-container">
                                     <div class="legend-item">
                                         <div class="legend-box box-tersedia"></div>
-                                        <span class="legend-text">Tersedia</span>
+                                        <span class="legend-text">Tersedia <small class="text-muted">(belum pernah dipesan)</small></span>
                                     </div>
                                     <div class="legend-item">
                                         <div class="legend-box box-terisi"></div>
-                                        <span class="legend-text">Terisi</span>
+                                        <span class="legend-text">Terisi <small class="text-muted">(pernah dipesan)</small></span>
                                     </div>
                                     <div class="legend-item">
                                         <div class="legend-box box-favorit"></div>
                                         <span class="legend-text" style="color: var(--gotix-orange);">Paling Favorit</span>
                                     </div>
                                 </div>
+
+                                <!-- ✅ DITAMBAHKAN: denah kursi. Warna kursi mengikuti jumlah pemesanan; arahkan kursor ke kursi untuk melihat jumlahnya -->
+                                <div class="seat-map">
+                                    <div class="screen-bar">Cinema Screen</div>
+                                    @foreach($petaKursi as $baris)
+                                    <div class="seat-row-map">
+                                        <span class="row-label">{{ $baris['huruf'] }}</span>
+                                        @foreach($baris['seats'] as $s)
+                                            <div class="seat-box {{ $s['status'] }}" title="{{ $s['kode'] }} : {{ $s['qty'] }}x dipesan">
+                                                {{ $s['kode'] }}
+                                                @if($s['qty'] > 0)<small>{{ $s['qty'] }}x</small>@endif
+                                            </div>
+                                            @if($s['lorong'])<span class="seat-gap"></span>@endif
+                                        @endforeach
+                                        <span class="row-label">{{ $baris['huruf'] }}</span>
+                                    </div>
+                                    @endforeach
+                                </div>
+
                                 <div class="table-container mt-4">
                                     <table class="custom-table">
                                         <thead>
@@ -166,19 +214,18 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach($dataKursi as $kursi)
+                                            @forelse($dataKursi as $kursi)
                                             <tr>
                                                 <td><span class="rank-badge">{{ $kursi['rank'] }}</span></td>
                                                 <td class="font-weight-bold text-warning" style="font-size: 18px;">{{ $kursi['seat'] }}</td>
                                                 <td class="text-muted">{{ $kursi['position'] }}</td>
                                                 <td class="font-weight-bold text-success">{{ $kursi['qty'] }} Kali</td>
                                             </tr>
-                                            @endforeach
-                                            @if(count($dataKursi) == 0)
+                                            @empty
                                             <tr>
                                                 <td colspan="4" class="text-center text-muted py-4">Belum ada data kursi.</td>
                                             </tr>
-                                            @endif
+                                            @endforelse
                                         </tbody>
                                     </table>
                                 </div>
@@ -244,9 +291,15 @@
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- ✅ DIPERBAIKI: Chart.js dikunci ke versi 4.4.1 agar tampilan stabil -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- ✅ DITAMBAHKAN: library untuk Export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <script>
+        // ✅ DITAMBAHKAN: daftar grafik, dipakai untuk mengganti warna teks saat mode terang/gelap
+        const charts = [];
+
         $(window).on('load', function() { $('#preloader').fadeOut('fast'); });
 
         function toggleTheme() {
@@ -260,6 +313,8 @@
             const isDark = body.classList.contains('dark-mode'); 
             label.textContent = isDark ? 'ON' : 'OFF';
             localStorage.setItem('theme', isDark ? 'dark' : 'light'); 
+
+            applyThemeToCharts(); // ✅ DITAMBAHKAN: warna teks dan garis grafik ikut berganti
         }
 
         if (localStorage.getItem('theme') === 'light') { 
@@ -271,62 +326,176 @@
         // ==========================================
         // INISIALISASI CHART.JS MENGGUNAKAN DATA DINAMIS
         // ==========================================
-        
-        // 1. Chart Hari
-        new Chart(document.getElementById('hariChart'), {
-            type: 'bar',
-            data: {
-                labels: @json($dataChart['hari_labels']),
-                datasets: [{
-                    label: 'Jumlah Booking',
-                    data: @json($dataChart['hari_data']),
-                    backgroundColor: 'rgba(52, 152, 219, 0.8)',
-                    borderRadius: 5
-                }]
-            },
-            options: { maintainAspectRatio: false }
-        });
+        const dataChart = @json($dataChart);
 
-        // 2. Chart Gender
-        new Chart(document.getElementById('genderChart'), {
-            type: 'doughnut',
-            data: {
-                labels: @json($dataChart['gender_labels']),
-                datasets: [{
-                    data: @json($dataChart['gender_data']),
-                    backgroundColor: ['#e74c3c', '#2c3e50', '#f1c40f'],
-                    borderWidth: 0
-                }]
-            },
-            options: { maintainAspectRatio: false, cutout: '60%' }
-        });
+        // ✅ DITAMBAHKAN: fungsi bantu warna tema dan data kosong
+        function themeColors() {
+            const dark = document.body.classList.contains('dark-mode');
+            return {
+                text: dark ? '#ced4da' : '#555555',
+                grid: dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+            };
+        }
 
-        // 3. Chart Bioskop (Diubah dari bar ke pie chart sesuai Gambar 1)
-        new Chart(document.getElementById('bioskopChart'), {
-            type: 'pie',
-            data: {
-                labels: @json($dataChart['bioskop_labels']),
-                datasets: [{
-                    data: @json($dataChart['bioskop_data']),
-                    // Menggunakan warna oranye bergradasi seperti di gambar pie chart
-                    backgroundColor: ['#ff8c00', '#ffcc80', '#d84315', '#ffa726', '#ffab91'],
-                    borderWidth: 0
-                }]
-            },
-            options: { 
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        labels: {
-                            color: '#888',
-                            usePointStyle: true,
-                            padding: 20
-                        }
+        function applyThemeToCharts() {
+            const c = themeColors();
+            charts.forEach(function(ch) {
+                const o = ch.options;
+                if (o.plugins && o.plugins.legend && o.plugins.legend.labels) o.plugins.legend.labels.color = c.text;
+                if (o.scales) {
+                    Object.values(o.scales).forEach(function(s) {
+                        if (s.ticks) s.ticks.color = c.text;
+                        if (s.grid) s.grid.color = c.grid;
+                    });
+                }
+                ch.update();
+            });
+        }
+
+        function adaData(arr) { return (arr || []).some(function(v) { return Number(v) > 0; }); }
+
+        function showEmpty(canvasId, pesan, ikon) {
+            const wrap = document.getElementById(canvasId).parentElement;
+            wrap.innerHTML = '<div class="chart-empty"><i class="fas ' + ikon + '"></i><p>' + pesan + '</p></div>';
+        }
+
+        const tc = themeColors();
+        const tooltipStyle = { backgroundColor: 'rgba(0,0,0,0.88)', padding: 12, cornerRadius: 10, titleFont: { size: 13, weight: '700' }, bodyFont: { size: 13 } };
+        const animasi = { duration: 1200, easing: 'easeOutQuart' };
+
+        // 1. ✅ DIPERBAIKI: Chart Hari (hari terbanyak diberi warna oranye penuh, sumbu Y bilangan bulat)
+        if (adaData(dataChart.hari_data)) {
+            const maxHari = Math.max.apply(null, dataChart.hari_data);
+            charts.push(new Chart(document.getElementById('hariChart'), {
+                type: 'bar',
+                data: {
+                    labels: dataChart.hari_labels,
+                    datasets: [{
+                        label: 'Jumlah Booking',
+                        data: dataChart.hari_data,
+                        backgroundColor: dataChart.hari_data.map(function(v) { return v === maxHari ? '#ff8c00' : 'rgba(255,140,0,0.35)'; }),
+                        borderRadius: 8,
+                        maxBarThickness: 34
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: animasi,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, tooltipStyle, { callbacks: { label: function(ctx) { return ' ' + ctx.parsed.y + ' booking'; } } })
+                    },
+                    scales: {
+                        x: { grid: { display: false, color: tc.grid }, ticks: { color: tc.text } },
+                        y: { beginAtZero: true, grid: { color: tc.grid }, ticks: { color: tc.text, precision: 0 } }
                     }
                 }
-            } 
-        });
+            }));
+        } else {
+            showEmpty('hariChart', 'Belum ada data booking.', 'fa-calendar-alt');
+        }
+
+        // 2. ✅ DIPERBAIKI: Chart Gender (warna per label supaya selalu terlihat di mode gelap, ada persentase)
+        const warnaGender = { 'Laki-laki': '#3498db', 'Perempuan': '#e84393', 'Tidak diketahui': '#95a5a6' };
+        const totalGender = (dataChart.gender_data || []).reduce(function(a, b) { return a + Number(b || 0); }, 0);
+
+        if (adaData(dataChart.gender_data)) {
+            charts.push(new Chart(document.getElementById('genderChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: dataChart.gender_labels,
+                    datasets: [{
+                        data: dataChart.gender_data,
+                        backgroundColor: dataChart.gender_labels.map(function(l) { return warnaGender[l] || '#f1c40f'; }),
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    animation: animasi,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: tc.text, usePointStyle: true, padding: 14 } },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const persen = totalGender ? Math.round(ctx.parsed / totalGender * 100) : 0;
+                                    return ' ' + ctx.label + ': ' + ctx.parsed + ' transaksi (' + persen + '%)';
+                                }
+                            }
+                        })
+                    }
+                }
+            }));
+        } else {
+            showEmpty('genderChart', 'Belum ada data gender.', 'fa-venus-mars');
+        }
+
+        // 3. ✅ DIPERBAIKI: Chart Bioskop (pie oranye, legenda ikut warna tema, ada persentase)
+        const totalBioskop = (dataChart.bioskop_data || []).reduce(function(a, b) { return a + Number(b || 0); }, 0);
+
+        if (adaData(dataChart.bioskop_data)) {
+            charts.push(new Chart(document.getElementById('bioskopChart'), {
+                type: 'pie',
+                data: {
+                    labels: dataChart.bioskop_labels,
+                    datasets: [{
+                        data: dataChart.bioskop_data,
+                        backgroundColor: ['#ff8c00', '#ffcc80', '#d84315', '#ffa726', '#ffab91'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: { 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: animasi,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: tc.text, usePointStyle: true, padding: 14 } },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const persen = totalBioskop ? Math.round(ctx.parsed / totalBioskop * 100) : 0;
+                                    return ' ' + ctx.label + ': ' + ctx.parsed + ' transaksi (' + persen + '%)';
+                                }
+                            }
+                        })
+                    }
+                } 
+            }));
+        } else {
+            showEmpty('bioskopChart', 'Belum ada data bioskop.', 'fa-map-marker-alt');
+        }
+
+        // ✅ DITAMBAHKAN: EXPORT PDF (judul + denah kursi + tabel + grafik)
+        function downloadPDF() {
+            const element = document.querySelector('.content-body .container-fluid');
+            const isDark = document.body.classList.contains('dark-mode');
+
+            // beri background supaya teks putih tidak hilang saat di-capture
+            const originalBackground = element.style.background;
+            element.style.background = isDark ? '#0a0a0a' : '#f4f7f6';
+
+            const currentScroll = window.scrollY;
+            window.scrollTo(0, 0);
+
+            const opt = {
+                margin:      0.3,
+                filename:    'Laporan_Kursi_Terfavorit_GoTIX.pdf',
+                image:       { type: 'jpeg', quality: 0.98 },
+                pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+                html2canvas: { scale: 2, useCORS: true, scrollY: 0, windowWidth: document.documentElement.offsetWidth },
+                jsPDF:       { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                element.style.background = originalBackground;
+                window.scrollTo(0, currentScroll);
+            });
+        }
     </script>
 </body>
 </html>

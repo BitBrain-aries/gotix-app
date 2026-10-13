@@ -12,15 +12,15 @@ class Transaction extends Model
     // Daftar kolom yang diizinkan untuk diisi secara otomatis (mass assignment)
     // Jika ada kolom baru di database, wajib ditambahkan ke sini ya Bro.
     protected $fillable = [
-        'user_id', 
-        'movie_title', 
-        'cinema_branch', 
-        'schedule_day', 
-        'schedule_time', 
-        'seats', 
-        'foods', 
-        'total_price', 
-        'payment_method', 
+        'user_id',
+        'movie_title',
+        'cinema_branch',
+        'schedule_day',
+        'schedule_time',
+        'seats',
+        'foods',
+        'total_price',
+        'payment_method',
         'status'
     ];
 
@@ -30,6 +30,17 @@ class Transaction extends Model
         'total_price' => 'integer',  // Memastikan harga selalu berupa angka bulat
         'created_at' => 'datetime'   // Biar gampang diformat tanggalnya pakai Carbon
     ];
+
+    // ✅ DITAMBAHKAN: alias agar view lama yang memakai show_time / selected_seats tetap jalan
+    public function getShowTimeAttribute()
+    {
+        return $this->schedule_time;
+    }
+
+    public function getSelectedSeatsAttribute()
+    {
+        return $this->seats;
+    }
 
     /**
      * Relasi ke User (Many-to-One / BelongsTo).

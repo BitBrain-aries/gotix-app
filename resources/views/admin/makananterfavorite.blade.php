@@ -73,7 +73,7 @@
         /* // ==========================================
            // [TAMBAHAN CSS] FEATURED MAKANAN & OVERLAY RATING
            // ========================================== */
-        .featured-wrapper { display: flex; gap: 30px; margin-bottom: 40px; padding: 20px; align-items: center; }
+        .featured-wrapper { display: flex; flex-wrap: wrap; gap: 30px; margin-bottom: 40px; padding: 20px; align-items: center; }
         
         /* Gambar F&B dibuat lebih kotak (square) agar berbeda dengan rasio poster film */
         .poster-container { position: relative; width: 280px; height: 280px; border-radius: 12px; overflow: hidden; box-shadow: 0 15px 30px rgba(0,0,0,0.4); flex-shrink: 0; }
@@ -113,6 +113,10 @@
         
         /* // Badge Peringkat Custom */
         .rank-badge { background: var(--gotix-orange); color: white; padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 12px;}
+
+        /* ✅ DITAMBAHKAN: tombol Export PDF (sama seperti halaman Film Favorite) */
+        .btn-pdf { background-color: var(--gotix-orange); color: white; font-weight: bold; border-radius: 8px; padding: 8px 20px; border: none; transition: 0.3s; }
+        .btn-pdf:hover { background-color: #e67e22; color: white; box-shadow: 0 4px 10px rgba(255, 140, 0, 0.3); transform: translateY(-2px); }
     </style>
 </head>
 
@@ -171,10 +175,16 @@
         <div class="content-body">
             <div class="container-fluid">
                 
-                <div class="row mb-4">
+                <!-- ✅ DIPERBAIKI: ditambah tombol Export PDF di pojok kanan atas, sama seperti halaman Film Favorite -->
+                <div class="row mb-4 align-items-center">
                     <div class="col">
                         <h3 class="text-header-main"><i class="fa fa-hamburger text-warning"></i> Data Makanan Terfavorit</h3>
-                        <p class="text-muted small">Peringkat F&B berdasarkan pesanan terbanyak.</p>
+                        <p class="text-muted small mb-0">Peringkat F&B berdasarkan pesanan terbanyak.</p>
+                    </div>
+                    <div class="col-auto" data-html2canvas-ignore="true">
+                        <button type="button" onclick="downloadPDF()" class="btn-pdf shadow-sm">
+                            <i class="fa-solid fa-download"></i> Export PDF
+                        </button>
                     </div>
                 </div>
 
@@ -186,7 +196,8 @@
                                 @if(count($dataMakanan) > 0)
                                 <div class="featured-wrapper">
                                     <div class="poster-container">
-                                        <img src="{{ $dataMakanan[0]['poster'] }}" alt="{{ $dataMakanan[0]['name'] }}">
+                                        <!-- ✅ DIPERBAIKI: jika gambar tidak ditemukan, otomatis diganti gambar cadangan (tidak ada ikon rusak) -->
+                                        <img src="{{ $dataMakanan[0]['poster'] }}" onerror="this.onerror=null;this.src='{{ asset('images/Jumbo.jpg') }}'" alt="{{ $dataMakanan[0]['name'] }}">
                                         
                                         <div class="poster-overlay">
                                             <i class="fa fa-star star-rating"></i>
@@ -215,7 +226,7 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach($dataMakanan as $makanan)
+                                            @forelse($dataMakanan as $makanan)
                                             <tr>
                                                 <td><span class="rank-badge">{{ $makanan['rank'] }}</span></td>
                                                 <td class="font-weight-bold text-dark">{{ $makanan['name'] }}</td>
@@ -223,7 +234,15 @@
                                                 <td class="font-weight-bold text-success">{{ $makanan['revenue'] }}</td>
                                                 <td class="text-muted">{{ $makanan['admin'] }}</td>
                                             </tr>
-                                            @endforeach
+                                            @empty
+                                            {{-- ✅ DITAMBAHKAN: pesan saat belum ada makanan yang terjual --}}
+                                            <tr>
+                                                <td colspan="5" class="text-center text-muted py-5">
+                                                    <i class="fas fa-utensils fa-2x mb-3 d-block" style="opacity:0.4;"></i>
+                                                    Belum ada makanan yang terjual.
+                                                </td>
+                                            </tr>
+                                            @endforelse
                                         </tbody>
                                     </table>
                                 </div>
@@ -261,6 +280,8 @@
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
+    <!-- ✅ DITAMBAHKAN: library untuk Export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <script>
         // // --- FUNGSI MENGHILANGKAN LOADING SCREEN ---
@@ -288,6 +309,33 @@
             document.body.classList.remove('dark-mode'); 
             document.getElementById('themePill').classList.remove('active'); 
             document.getElementById('toggleText').textContent = 'OFF'; 
+        }
+
+        // ✅ DITAMBAHKAN: EXPORT PDF (judul halaman + kartu makanan favorit + tabel peringkat)
+        function downloadPDF() {
+            const element = document.querySelector('.content-body .container-fluid');
+            const isDark = document.body.classList.contains('dark-mode');
+
+            // beri background supaya teks putih tidak hilang saat di-capture
+            const originalBackground = element.style.background;
+            element.style.background = isDark ? '#0a0a0a' : '#f4f7f6';
+
+            const currentScroll = window.scrollY;
+            window.scrollTo(0, 0);
+
+            const opt = {
+                margin:      0.3,
+                filename:    'Laporan_Makanan_Terfavorit_GoTIX.pdf',
+                image:       { type: 'jpeg', quality: 0.98 },
+                pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+                html2canvas: { scale: 2, useCORS: true, scrollY: 0, windowWidth: document.documentElement.offsetWidth },
+                jsPDF:       { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                element.style.background = originalBackground;
+                window.scrollTo(0, currentScroll);
+            });
         }
     </script>
 </body>
